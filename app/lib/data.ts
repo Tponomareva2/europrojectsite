@@ -12,12 +12,12 @@ export const NAV_ITEMS = [
 ] as const
 
 export const PRODUCTS: Product[] = [
-  { id: 1, name: 'Абразивные материалы', desc: 'Высококачественные абразивы для шлифовки и полировки металла и ЛКП.', price: 'от 500 ₽/упак', image: '/img/abrasive_materials.jpg'},
-  { id: 2, name: 'Материалы для покраски', desc: 'Красители, грунтовки, лаки и добавки для профессиональной покраски автомобилей.', price: 'от 800 ₽/канистра', image: '/img/painting_materials.jpg'},
-  { id: 3, name: 'Автохимия', desc: 'Профессиональные средства для мойки, очистки и защиты кузова.', price: 'от 300 ₽/бутылка', image: '/img/auto_chemistry.jpg'},
-  { id: 4, name: 'Средства защиты', desc: 'Спецодежда, очки, перчатки и респираторы для безопасной работы.', price: 'от 100 ₽/шт', image: '/img/individual_protection.jpg'},
-  { id: 5, name: 'Инструменты', desc: 'Полировальные машинки, шлифмашинки и ручной инструмент.', price: 'от 1500 ₽/комплект', image: '/img/masking_materials.jpg'},
-  { id: 6, name: 'Оборудование', desc: 'Профессиональное оборудование для покраски и автосервиса.', price: 'По запросу', image: '/img/equipment.jpg'},
+  { id: 1, name: 'Абразивные материалы', desc: 'Высококачественные абразивы для шлифовки и полировки металла и ЛКП.', price: 'от 500 ₽/упак', image: '/img/abrasive_materials.jpg',category: "материалы"},
+  { id: 2, name: 'Материалы для покраски', desc: 'Красители, грунтовки, лаки и добавки для профессиональной покраски автомобилей.', price: 'от 800 ₽/канистра', image: '/img/painting_materials.jpg',category: "материалы"},
+  { id: 3, name: 'Автохимия', desc: 'Профессиональные средства для мойки, очистки и защиты кузова.', price: 'от 300 ₽/бутылка', image: '/img/auto_chemistry.jpg',,category: "материалы"},
+  { id: 4, name: 'Средства защиты', desc: 'Спецодежда, очки, перчатки и респираторы для безопасной работы.', price: 'от 100 ₽/шт', image: '/img/individual_protection.jpg',category: "СИЗ"},
+  { id: 5, name: 'Инструменты', desc: 'Полировальные машинки, шлифмашинки и ручной инструмент.', price: 'от 1500 ₽/комплект', image: '/img/masking_materials.jpg',category: "Инструменты"},
+  { id: 6, name: 'Оборудование', desc: 'Профессиональное оборудование для покраски и автосервиса.', price: 'По запросу', image: '/img/equipment.jpg',category: "Оборудование"},
 ]
 
 export const FEATURES = [

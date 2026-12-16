@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     return ok(true, { status: 201 })
   } catch (e) {
     if (e instanceof z.ZodError) {
-      return fail(e.errors[0]?.message ?? 'Некорректные данные', 422)
+      return fail(e.issues[0]?.message ?? 'Некорректные данные', 422)
     }
     return handleApiError(e)
   }
