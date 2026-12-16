@@ -32,7 +32,6 @@ export default function Catalog() {
                   onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') openProductModal(p) }}
                 >
                   <img src={p.image} alt={p.name} />
-                  <span className="product-badge">{p.category}</span>
                 </div>
 
                 <div className="product-content">
