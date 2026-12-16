@@ -19,7 +19,7 @@ const SECRET = new TextEncoder().encode(RAW || 'dev-secret-change-me')
 export const COOKIE_NAME = 'session'
 export const MAX_AGE = 60 * 60 * 24 * 7 // 7 дней, в секундах
 
-export interface SessionPayload {
+export type SessionPayload {
   sub: string
   email: string
   role: 'client' | 'admin'
