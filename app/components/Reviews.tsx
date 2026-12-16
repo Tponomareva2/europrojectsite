@@ -12,7 +12,7 @@ export default function Reviews() {
         </div>
         <div style={{ display: 'flex', gap: '20px', overflowX: 'auto', scrollSnapType: 'x mandatory', paddingBottom: '10px' }}>
           {REVIEWS.map((r, i) => (
-            <div key={i} style={{ flex: '0 0 auto', width: 'calc((100% - 40px) / 3)', minWidth: '280px', scrollSnapAlign: 'start' }}>
+            <div key={i} style={{ flex: '0 0 auto', width: 'min(320px, 85vw)', scrollSnapAlign: 'start', }}>
               <div className="review-card h-100">
                 <div className="d-flex gap-3 align-items-center mb-3">
                   <img src={r.avatar} className="review-avatar" alt={r.name} />

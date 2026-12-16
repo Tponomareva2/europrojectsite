@@ -6,13 +6,23 @@ export default function FloatingButtons() {
   const { showBackTop, openModal } = useApp()
   return (
     <div className="fixed-buttons">
-      <div className="btn-floating btn-call" onClick={() => openModal('callback')} title="Заказать звонок">
-        <i className="fas fa-phone-alt"></i>
-      </div>
+      <button
+        type="button"
+        className="btn-floating btn-call"
+        onClick={() => openModal('callback')}
+        aria-label="Заказать звонок"
+      >
+        <i className="fas fa-phone-alt" />
+      </button>
       {showBackTop && (
-        <div className="btn-floating btn-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} title="Наверх">
-          <i className="fas fa-arrow-up"></i>
-        </div>
+        <button
+          type="button"
+          className="btn-floating btn-top"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          aria-label="Наверх"
+        >
+          <i className="fas fa-arrow-up" />
+        </button>
       )}
     </div>
   )

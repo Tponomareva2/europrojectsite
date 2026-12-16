@@ -1,82 +1,139 @@
 'use client'
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import Modal from '../Modal'
 import { useApp } from '../../context/AppContext'
-import { K_USERS, K_ORDERS, K_LOG, load, save } from '../../lib/storage'
-import { STATUSES } from '../../lib/data'
-import { addLog } from '../../lib/logs'
-import type { AdminTab, User, Order, LogEntry } from '../../lib/types'
+import { api } from '../../lib/client/api'
+import { STATUSES, ALLOWED_TRANSITIONS } from '../../lib/data'
+import { formatItemsTotal } from '../../lib/price'
+import type { AdminTab, AdminUser, AdminLog, Order } from '../../lib/types'
 
 export default function AdminModal() {
   const { session, closeModal, showToast } = useApp()
+  const showToastRef = useRef(showToast)
+  useEffect(() => { showToastRef.current = showToast }, [showToast])
+
   const [tab, setTab] = useState<AdminTab>('users')
-  const [users, setUsers] = useState<User[]>([])
+  const [users, setUsers] = useState<AdminUser[]>([])
   const [orders, setOrders] = useState<Order[]>([])
-  const [log, setLog] = useState<LogEntry[]>([])
+  const [log, setLog] = useState<AdminLog[]>([])
+  const [loading, setLoading] = useState(true)
+  const [statusBusy, setStatusBusy] = useState<string | null>(null)
 
-  const refresh = () => {
-    setUsers(load<User>(K_USERS))
-    setOrders(load<Order>(K_ORDERS).slice().sort((a, b) => +new Date(b.date) - +new Date(a.date)))
-    setLog(load<LogEntry>(K_LOG).slice().reverse())
+  const isAdmin = session?.role === 'admin'
+
+  const refresh = useCallback(async () => {
+    if (!isAdmin) { setLoading(false); return }
+    setLoading(true)
+    try {
+      const [u, o, l] = await Promise.all([
+        api.adminUsers(), api.adminOrders(), api.adminLogs(),
+      ])
+      const errors: string[] = []
+      if (u.success) setUsers(u.value); else errors.push(u.error)
+      if (o.success) setOrders(o.value); else errors.push(o.error)
+      if (l.success) setLog(l.value); else errors.push(l.error)
+      if (errors.length) showToastRef.current(errors[0], 'danger')
+    } catch (err) {
+      console.error('[admin refresh]', err)
+      showToastRef.current('Ошибка загрузки данных', 'danger')
+    } finally {
+      setLoading(false)
+    }
+  }, [isAdmin])
+
+  useEffect(() => { refresh() }, [refresh])
+
+  const handleStatusChange = async (orderId: string, newStatus: string) => {
+    if (statusBusy) return
+    setStatusBusy(orderId)
+    try {
+      const res = await api.updateOrderStatus(orderId, newStatus)
+      if (!res.success) { showToastRef.current(res.error, 'danger'); return }
+
+      // Защита от неполного ответа API
+      const patch = res.value ?? {}
+      setOrders(prev => prev.map(o =>
+        o.id === orderId ? { ...o, ...patch } : o
+      ))
+
+      try {
+        const logs = await api.adminLogs()
+        if (logs.success) setLog(logs.value)
+      } catch (err) {
+        console.error('[admin logs refetch]', err)
+      }
+    } catch (err) {
+      console.error('[admin status]', err)
+      showToastRef.current('Ошибка сети', 'danger')
+    } finally {
+      setStatusBusy(null)
+    }
   }
 
-  useEffect(() => { refresh() }, [])
-
-  const handleStatusChange = (orderId: number, newStatus: string) => {
-    if (!session || session.role !== 'admin') return showToast('Доступ запрещён', 'danger')
-    const all = load<Order>(K_ORDERS)
-    const order = all.find(o => o.id === orderId)
-    if (!order || order.status === newStatus) return
-    order.status = newStatus
-    order.history = order.history || []
-    order.history.push({ status: newStatus, date: new Date().toISOString(), by: session.email })
-    save(K_ORDERS, all)
-    addLog('order_status_change', `Заказ №${orderId} → ${newStatus} (${session.email})`, session)
-    showToast(`Статус заказа №${orderId} обновлён`, 'success')
-    refresh()
-  }
+  if (!isAdmin) return null
 
   return (
     <Modal
-      title={<><i className="fas fa-shield-halved me-2"></i>Панель администратора</>}
+      title={<><i className="fas fa-shield-halved me-2" />Панель администратора</>}
       size="xl"
       onClose={closeModal}
     >
       <ul className="nav nav-tabs mb-3">
         {([
-          { key: 'users', label: 'Пользователи' },
+          { key: 'users',  label: 'Пользователи' },
           { key: 'orders', label: 'Заказы' },
-          { key: 'log', label: 'Журнал действий' },
+          { key: 'log',    label: 'Журнал действий' },
         ] as const).map(t => (
           <li className="nav-item" key={t.key}>
-            <button className={`nav-link ${tab === t.key ? 'active' : ''}`} onClick={() => setTab(t.key)}>
+            <button
+              className={`nav-link ${tab === t.key ? 'active' : ''}`}
+              onClick={() => setTab(t.key)}
+            >
               {t.label}
             </button>
           </li>
         ))}
       </ul>
 
+      {loading && (
+        <div className="text-muted small mb-2"><i className="fas fa-spinner fa-spin me-2" />Загрузка...</div>
+      )}
+
       {tab === 'users' && (
         <div style={{ overflowX: 'auto' }}>
           <table className="admin-table">
-            <thead><tr><th>#</th><th>Имя</th><th>Email</th><th>Телефон</th><th>Роль</th><th>Регистрация</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Email</th><th>Имя</th><th>Телефон</th>
+                <th>Роль</th><th>Регистрация</th><th>Статус</th>
+              </tr>
+            </thead>
             <tbody>
               {users.length === 0 ? (
                 <tr><td colSpan={6} className="text-center text-muted">Нет пользователей</td></tr>
-              ) : users.map(u => (
-                <tr key={u.id}>
-                  <td>{u.id}</td>
-                  <td>{u.name}</td>
-                  <td>{u.email}</td>
-                  <td>{u.phone || '—'}</td>
-                  <td><span className={`role-badge ${u.role === 'admin' ? 'admin' : ''}`}>
-                    {u.role === 'admin' ? 'Администратор' : 'Клиент'}
-                  </span></td>
-                  <td className="small text-muted">
-                    {u.createdAt ? new Date(u.createdAt).toLocaleString('ru-RU') : '—'}
-                  </td>
-                </tr>
-              ))}
+              ) : users.map(u => {
+                const blocked = u.blockedUntil && new Date(u.blockedUntil) > new Date()
+                return (
+                  <tr key={u.id}>
+                    <td>{u.email}</td>
+                    <td>{u.name}</td>
+                    <td>{u.phone || '—'}</td>
+                    <td>
+                      <span className={`role-badge ${u.role === 'ADMIN' ? 'admin' : ''}`}>
+                        {u.role === 'ADMIN' ? 'Администратор' : 'Клиент'}
+                      </span>
+                    </td>
+                    <td className="small text-muted">
+                      {new Date(u.createdAt).toLocaleString('ru-RU')}
+                    </td>
+                    <td className="small">
+                      {blocked
+                        ? <span className="text-danger">Заблокирован до {new Date(u.blockedUntil!).toLocaleTimeString('ru-RU')}</span>
+                        : <span className="text-muted">—</span>}
+                    </td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </div>
@@ -85,28 +142,64 @@ export default function AdminModal() {
       {tab === 'orders' && (
         <div style={{ overflowX: 'auto' }}>
           <table className="admin-table">
-            <thead><tr><th>#</th><th>Клиент</th><th>Товар</th><th>Кол-во</th><th>Дата</th><th>Статус</th><th>Изменить</th></tr></thead>
+            <thead>
+              <tr>
+                <th>#</th><th>Клиент</th><th>Товар</th><th>Кол-во</th>
+                <th>Сумма</th><th>Дата</th><th>Статус</th><th>Изменить</th>
+              </tr>
+            </thead>
             <tbody>
               {orders.length === 0 ? (
-                <tr><td colSpan={7} className="text-center text-muted">Заказов нет</td></tr>
+                <tr><td colSpan={8} className="text-center text-muted">Заказов нет</td></tr>
               ) : orders.map(o => {
-                const st = STATUSES[o.status] || STATUSES.new
+                const st = STATUSES[o.status.toLowerCase()] || STATUSES.new
+                const allowed = ALLOWED_TRANSITIONS[o.status.toLowerCase()] ?? []
+                const canChange = allowed.length > 0
+
+                const rawItems = (o as any).items as { id?: string; product: string; quantity: number }[] | undefined
+                const items = rawItems && rawItems.length > 0
+                  ? rawItems
+                  : (o.product ? [{ product: o.product, quantity: o.quantity ?? 1 }] : [])
+
                 return (
                   <tr key={o.id}>
-                    <td>{o.id}</td>
-                    <td>{o.name}<div className="small text-muted">{o.clientEmail}</div></td>
-                    <td>{o.product}</td>
-                    <td>{o.quantity}</td>
-                    <td className="small">{new Date(o.date).toLocaleString('ru-RU')}</td>
+                    <td className="small">…{o.id.slice(-6)}</td>
+                    <td>
+                      {o.user?.name || '—'}
+                      <div className="small text-muted">{o.user?.email}</div>
+                    </td>
+                    <td>
+                      {items.length === 0 ? '—' : items.map((item, idx) => (
+                        <div key={item.id ?? `${item.product}-${idx}`}>{item.product}</div>
+                      ))}
+                    </td>
+                    <td>
+                      {items.length === 0 ? '—' : items.map((item, idx) => (
+                        <div key={item.id ?? `${item.product}-${idx}`}>{item.quantity}</div>
+                      ))}
+                    </td>
+                    <td className="small fw-semibold">
+                      {items.length === 0 ? '—' : formatItemsTotal(items)}
+                    </td>
+                    <td className="small">{new Date(o.createdAt).toLocaleString('ru-RU')}</td>
                     <td><span className={`status-badge ${st.cls}`}>{st.label}</span></td>
                     <td>
-                      <select className="form-select-custom" value={o.status}
-                              onChange={e => handleStatusChange(o.id, e.target.value)}
-                              style={{ minWidth: 140, padding: '.4rem .6rem', fontSize: '.85rem' }}>
-                        {Object.entries(STATUSES).map(([k, v]) => (
-                          <option key={k} value={k}>{v.label}</option>
-                        ))}
-                      </select>
+                      {canChange ? (
+                        <select
+                          className="form-select-custom"
+                          value={o.status.toLowerCase()}
+                          onChange={e => handleStatusChange(o.id, e.target.value)}
+                          disabled={statusBusy === o.id}
+                          style={{ minWidth: 140, padding: '.4rem .6rem', fontSize: '.85rem' }}
+                        >
+                          <option value={o.status.toLowerCase()}>{st.label}</option>
+                          {allowed.map(k => (
+                            <option key={k} value={k}>{STATUSES[k]?.label ?? k}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <span className="small text-muted">—</span>
+                      )}
                     </td>
                   </tr>
                 )
@@ -119,14 +212,19 @@ export default function AdminModal() {
       {tab === 'log' && (
         <div style={{ overflowX: 'auto' }}>
           <table className="admin-table">
-            <thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Детали</th></tr></thead>
+            <thead>
+              <tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Детали</th></tr>
+            </thead>
             <tbody>
               {log.length === 0 ? (
                 <tr><td colSpan={4} className="text-center text-muted">Журнал пуст</td></tr>
               ) : log.map(l => (
                 <tr key={l.id}>
-                  <td className="small">{new Date(l.ts).toLocaleString('ru-RU')}</td>
-                  <td className="small">{l.name}<div className="text-muted">{l.user}</div></td>
+                  <td className="small">{new Date(l.createdAt).toLocaleString('ru-RU')}</td>
+                  <td className="small">
+                    {l.user?.name || 'Гость'}
+                    <div className="text-muted">{l.user?.email || '—'}</div>
+                  </td>
                   <td className="small"><code>{l.action}</code></td>
                   <td className="small">{l.details || ''}</td>
                 </tr>

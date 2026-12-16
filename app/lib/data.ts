@@ -12,12 +12,12 @@ export const NAV_ITEMS = [
 ] as const
 
 export const PRODUCTS: Product[] = [
-  { id: 1, name: 'Абразивные материалы', desc: 'Высококачественные абразивы для шлифовки и полировки металла и ЛКП.', price: 'от 500 ₽/упак', image: 'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?w=400', category: 'Расходные материалы' },
-  { id: 2, name: 'Материалы для покраски', desc: 'Красители, грунтовки, лаки и добавки для профессиональной покраски автомобилей.', price: 'от 800 ₽/канистра', image: 'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?w=400', category: 'ЛКМ' },
-  { id: 3, name: 'Автохимия', desc: 'Профессиональные средства для мойки, очистки и защиты кузова.', price: 'от 300 ₽/бутылка', image: 'https://images.unsplash.com/photo-1607860108855-64acf2078ed9?w=400', category: 'Автохимия' },
-  { id: 4, name: 'Средства защиты', desc: 'Спецодежда, очки, перчатки и респираторы для безопасной работы.', price: 'от 100 ₽/шт', image: 'https://images.unsplash.com/photo-1581092160562-40aa08e78837?w=400', category: 'СИЗ' },
-  { id: 5, name: 'Инструменты', desc: 'Полировальные машинки, шлифмашинки и ручной инструмент.', price: 'от 1500 ₽/комплект', image: 'https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?w=400', category: 'Инструмент' },
-  { id: 6, name: 'Оборудование', desc: 'Профессиональное оборудование для покраски и автосервиса.', price: 'По запросу', image: 'https://images.unsplash.com/photo-1565043666747-69f6646db940?w=400', category: 'Оборудование' },
+  { id: 1, name: 'Абразивные материалы', desc: 'Высококачественные абразивы для шлифовки и полировки металла и ЛКП.', price: 'от 500 ₽/упак', image: '/img/abrasive_materials.jpg'},
+  { id: 2, name: 'Материалы для покраски', desc: 'Красители, грунтовки, лаки и добавки для профессиональной покраски автомобилей.', price: 'от 800 ₽/канистра', image: '/img/painting_materials.jpg'},
+  { id: 3, name: 'Автохимия', desc: 'Профессиональные средства для мойки, очистки и защиты кузова.', price: 'от 300 ₽/бутылка', image: '/img/auto_chemistry.jpg'},
+  { id: 4, name: 'Средства защиты', desc: 'Спецодежда, очки, перчатки и респираторы для безопасной работы.', price: 'от 100 ₽/шт', image: '/img/individual_protection.jpg'},
+  { id: 5, name: 'Инструменты', desc: 'Полировальные машинки, шлифмашинки и ручной инструмент.', price: 'от 1500 ₽/комплект', image: '/img/masking_materials.jpg'},
+  { id: 6, name: 'Оборудование', desc: 'Профессиональное оборудование для покраски и автосервиса.', price: 'По запросу', image: '/img/equipment.jpg'},
 ]
 
 export const FEATURES = [
@@ -50,4 +50,12 @@ export const STATUSES: Record<string, StatusMeta> = {
   in_progress: { label: 'В работе',    cls: 'status-in_progress' },
   completed:   { label: 'Выполнен',    cls: 'status-completed' },
   cancelled:   { label: 'Отменён',     cls: 'status-cancelled' },
+}
+
+export const ALLOWED_TRANSITIONS: Record<string, string[]> = {
+  new:         ['confirmed', 'cancelled'],
+  confirmed:   ['in_progress', 'cancelled'],
+  in_progress: ['completed', 'cancelled'],
+  completed:   [],
+  cancelled:   [],
 }

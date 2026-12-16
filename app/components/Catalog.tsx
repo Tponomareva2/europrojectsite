@@ -4,7 +4,14 @@ import { PRODUCTS } from '../lib/data'
 import { useApp } from '../context/AppContext'
 
 export default function Catalog() {
-  const { openProductModal, addToOrder } = useApp()
+  const { openProductModal, addToOrder, handleNavClick, session, openModal } = useApp()
+
+  const handleOrderClick = (productName: string) => {
+    addToOrder(productName)
+    if (!session) openModal('login')
+    else handleNavClick('order')
+  }
+
   return (
     <section className="section bg-light" id="catalog">
       <div className="container">
@@ -12,20 +19,41 @@ export default function Catalog() {
           <h2 className="section-title">Каталог товаров</h2>
           <p className="text-muted mt-4">Широкий ассортимент материалов и оборудования</p>
         </div>
+
         <div className="row g-4">
           {PRODUCTS.map(p => (
             <div className="col-md-6 col-lg-4" key={p.id}>
               <div className="product-card">
-                <div className="product-image" onClick={() => openProductModal(p)}>
+                <div
+                  className="product-image"
+                  onClick={() => openProductModal(p)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') openProductModal(p) }}
+                >
                   <img src={p.image} alt={p.name} />
                   <span className="product-badge">{p.category}</span>
                 </div>
+
                 <div className="product-content">
-                  <h4 className="product-title" onClick={() => openProductModal(p)}>{p.name}</h4>
+                  <h4
+                    className="product-title"
+                    onClick={() => openProductModal(p)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') openProductModal(p) }}
+                  >
+                    {p.name}
+                  </h4>
                   <p className="product-desc">{p.desc}</p>
+
                   <div className="product-footer">
                     <div className="product-price">{p.price}</div>
-                    <button className="product-btn" onClick={() => addToOrder(p.name)}>
+                    <button
+                      type="button"
+                      className="product-btn"
+                      onClick={() => handleOrderClick(p.name)}
+                    >
                       <i className="fas fa-cart-plus"></i> Заказать
                     </button>
                   </div>

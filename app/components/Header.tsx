@@ -10,6 +10,11 @@ export default function Header() {
     openAdminPanel, handleLogout,
   } = useApp()
 
+  // Администратору секция «Заказ» недоступна — скрываем пункт меню
+  const navItems = NAV_ITEMS.filter(
+    item => !(item.id === 'order' && session?.role === 'admin')
+  )
+
   return (
     <nav className={`site-navbar ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="site-nav-inner">
@@ -33,7 +38,7 @@ export default function Header() {
 
         <div className={`site-menu ${navbarOpen ? 'is-open' : ''}`}>
           <ul className="site-nav-list">
-            {NAV_ITEMS.map(item => (
+            {navItems.map(item => (
               <li key={item.id} className="site-nav-item">
                 <a
                   href={`#${item.id}`}
