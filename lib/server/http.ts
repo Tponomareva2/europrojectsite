@@ -20,7 +20,7 @@ export function fail(error: string, status = 400) {
 
 export function handleApiError(e: unknown) {
   if (e instanceof ZodError) {
-    return fail(e.errors[0]?.message || 'Некорректные данные', 422)
+    return fail(e.issues[0]?.message || 'Некорректные данные', 422)
   }
   if (e instanceof HttpError) {
     return fail(e.message, e.status)
