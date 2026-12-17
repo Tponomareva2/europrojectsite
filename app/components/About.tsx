@@ -21,7 +21,7 @@ export default function About() {
             </div>
           </div>
           <div className="col-lg-6">
-            <img src="https://images.unsplash.com/photo-1581091226033-d5c48150dbaa?w=600"
+            <img src="/img/auto.webp"
                  alt="О компании" className="img-fluid rounded-4 shadow-lg" />
           </div>
         </div>
