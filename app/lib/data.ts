@@ -39,9 +39,9 @@ export const PRICELIST = [
 ]
 
 export const REVIEWS = [
-  { name: 'Александр Петров', avatar: 'https://randomuser.me/api/portraits/men/1.jpg', rating: 5, text: 'Отличная компания! Всегда в наличии, доставка вовремя.', date: '15 ноября 2025' },
-  { name: 'Елена Морозова', avatar: 'https://randomuser.me/api/portraits/women/1.jpg', rating: 5, text: 'Помогли подобрать оборудование под наши задачи.', date: '10 октября 2025' },
-  { name: 'Дмитрий Смирнов', avatar: 'https://randomuser.me/api/portraits/men/2.jpg', rating: 4, text: 'Хороший ассортимент, конкурентные цены.', date: '28 сентября 2025' },
+  { name: 'Александр Петров', avatar: '/img/people1.webp', rating: 5, text: 'Отличная компания! Всегда в наличии, доставка вовремя.', date: '15 ноября 2025' },
+  { name: 'Матвей Морозов', avatar: '/img/peopple2.webp', rating: 5, text: 'Помогли подобрать оборудование под мои требованиями.', date: '10 октября 2025' },
+  { name: 'Дмитрий Смирнов', avatar: '/img/peopple2.webp', rating: 4, text: 'Хороший ассортимент, конкурентные цены.', date: '28 сентября 2025' },
 ]
 
 export const STATUSES: Record<string, StatusMeta> = {

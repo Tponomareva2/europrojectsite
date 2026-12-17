@@ -1,43 +1,53 @@
-// prisma/seed.ts
-import { PrismaClient, Role } from '@prisma/client'
-import argon2 from 'argon2'
 import 'dotenv/config'
+import { PrismaClient } from '@prisma/client'
+import { hashPassword } from '../lib/server/password'
 
 const prisma = new PrismaClient()
 
 async function main() {
-  const rawEmail = process.env.ADMIN_EMAIL
-  const password = process.env.ADMIN_PASSWORD
+  const adminEmail = process.env.ADMIN_EMAIL ?? 'admin@europroject.ru'
+  const adminPassword = process.env.ADMIN_PASSWORD ?? 'Admin12345!'
+  const adminName = process.env.ADMIN_NAME ?? 'Администратор'
+  const adminPhone = process.env.ADMIN_PHONE ?? '+74951234567'
 
-  if (!rawEmail || !password) {
-    console.error('❌ ADMIN_EMAIL / ADMIN_PASSWORD не заданы в .env')
-    process.exit(1)
-  }
-
-  const email = rawEmail.trim().toLowerCase()
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-    console.error('❌ ADMIN_EMAIL некорректный')
-    process.exit(1)
-  }
-  if (password.length < 12) {
-    console.error('❌ ADMIN_PASSWORD слишком короткий (минимум 12 символов)')
-    process.exit(1)
-  }
-
-  const passwordHash = await argon2.hash(password, { type: argon2.argon2id })
+  const passwordHash = await hashPassword(adminPassword)
 
   const admin = await prisma.user.upsert({
-    where: { email },
-    update: { passwordHash, role: Role.ADMIN },
-    create: { email, name: 'Администратор', passwordHash, role: Role.ADMIN },
+    where: { email: adminEmail },
+    update: {
+      name: adminName,
+      phone: adminPhone,
+      passwordHash,
+      role: 'ADMIN',
+      failedAttempts: 0,
+      blockedUntil: null,
+    },
+    create: {
+      email: adminEmail,
+      name: adminName,
+      phone: adminPhone,
+      passwordHash,
+      role: 'ADMIN',
+    },
   })
 
-  console.log(`✅ Админ готов: ${admin.email} (role=${admin.role})`)
+  await prisma.auditLog.create({
+    data: {
+      userId: admin.id,
+      action: 'seed_admin',
+      details: `Создан/обновлён администратор ${adminEmail}`,
+    },
+  })
+
+  console.log(`✅ Администратор готов: ${adminEmail}`)
+  console.log(`   Пароль: ${adminPassword}`)
 }
 
 main()
   .catch(e => {
-    console.error('❌ Seed failed:', e)
-    process.exitCode = 1
+    console.error('❌ Ошибка seed:', e)
+    process.exit(1)
   })
-  .finally(() => prisma.$disconnect())
+  .finally(async () => {
+    await prisma.$disconnect()
+  })
