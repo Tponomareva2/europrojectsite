@@ -59,7 +59,6 @@ const AppCtx = createContext<Ctx | null>(null)
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const digits = (s: string) => s.replace(/\D/g, '')
 
-// Высота фиксированного хедера для offset при скролле к секциям
 const HEADER_OFFSET = 80
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
@@ -86,7 +85,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const toastTimers = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map())
   const toastId = useRef(0)
-  // Ref-гард от двойного сабмита (state не успевает обновиться до второго клика)
   const orderSubmittingRef = useRef(false)
 
   const showToast = useCallback((msg: string, type: ToastType = 'success') => {
@@ -139,8 +137,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       for (let i = NAV_ITEMS.length - 1; i >= 0; i--) {
         const el = document.getElementById(NAV_ITEMS[i].id)
         if (!el) continue
-        // offsetTop считается от offsetParent, а не от документа — используем
-        // getBoundingClientRect для корректного абсолютного положения
         const top = el.getBoundingClientRect().top + window.scrollY
         if (top <= pos) { cur = NAV_ITEMS[i].id; break }
       }
@@ -168,7 +164,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const el = document.getElementById(id)
     if (el) {
-      // block: 'start' прилипает к y=0 под фиксированный хедер — учитываем offset
       const top = el.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
     }
@@ -181,8 +176,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       await api.logout()
     } catch (err) {
-      // Сеть/сервер могли не ответить — всё равно чистим локальное состояние,
-      // иначе пользователь «застрянет» в залогиненном виде без возможности выйти
       console.error('[handleLogout]', err)
     } finally {
       setSession(null)
@@ -265,8 +258,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const handleOrder = useCallback(async (e: React.FormEvent): Promise<boolean> => {
     e.preventDefault()
 
-    // Гард от двойного сабмита через ref — state обновляется асинхронно,
-    // и два быстрых клика/Enter могут оба пройти проверку `if (orderSubmitting)`
     if (orderSubmittingRef.current) return false
 
     if (session?.role === 'admin') {
@@ -305,9 +296,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       showToast('Подтвердите согласие', 'danger'); return false
     }
 
-    // Снимок отправляемых товаров: пользователь может успеть что-то добавить,
-    // пока летит запрос. По успеху чистим только отправленное — новые позиции
-    // остаются в корзине и не теряются
     const submittedSnapshot = orderItems.map(it => ({ ...it }))
     const submittedProducts = new Set(submittedSnapshot.map(i => i.product))
 
@@ -330,12 +318,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       showToast('Заказ оформлен! Менеджер свяжется.', 'success')
 
-      // Удаляем из корзины только отправленные позиции; если пользователь
-      // успел добавить/изменить что-то во время отправки — это сохранится
       setOrderItems(prev => prev.filter(i => !submittedProducts.has(i.product)))
       setOrderCity('')
       setOrderComment('')
       setOrderAgree(false)
+      setOrderFormOpen(false) // закрываем форму после успеха
 
       return true
     } catch (err) {
@@ -348,7 +335,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [
     session, orderName, orderPhone, orderEmail, orderItems,
-    orderCity, orderComment, orderAgree, orderSubmitting,
+    orderCity, orderComment, orderAgree,
     showToast, openModal,
   ])
 

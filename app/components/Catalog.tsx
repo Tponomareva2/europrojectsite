@@ -7,9 +7,10 @@ export default function Catalog() {
   const { openProductModal, addToOrder, handleNavClick, session, openModal } = useApp()
 
   const handleOrderClick = (productName: string) => {
-    addToOrder(productName)
-    if (!session) openModal('login')
-    else handleNavClick('order')
+    addToOrder(productName)                 // сам покажет тост и не добавит для админа
+    if (!session) { openModal('login'); return }
+    if (session.role === 'admin') return    // секции #order у админа нет
+    handleNavClick('order')
   }
 
   return (

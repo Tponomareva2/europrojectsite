@@ -6,11 +6,10 @@ import { useApp } from '../context/AppContext'
 export default function Header() {
   const {
     scrolled, navbarOpen, setNavbarOpen, userMenuOpen, setUserMenuOpen,
-    activeSection, session, handleNavClick, openModal, openCabinet,
+    activeSection, session, authReady, handleNavClick, openModal, openCabinet,
     openAdminPanel, handleLogout,
   } = useApp()
 
-  // Администратору секция «Заказ» недоступна — скрываем пункт меню
   const navItems = NAV_ITEMS.filter(
     item => !(item.id === 'order' && session?.role === 'admin')
   )
@@ -52,7 +51,11 @@ export default function Header() {
           </ul>
 
           <div className="site-nav-actions">
-            {session ? (
+            {!authReady ? (
+              <div className="user-avatar" aria-busy="true" title="Проверка сессии">
+                <i className="fas fa-spinner fa-spin" />
+              </div>
+            ) : session ? (
               <div className="user-menu-container" onClick={e => e.stopPropagation()}>
                 <button type="button" className="user-btn"
                         onClick={() => setUserMenuOpen(!userMenuOpen)}>

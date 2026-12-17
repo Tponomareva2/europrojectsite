@@ -4,7 +4,7 @@ import Modal from '../Modal'
 import { useApp } from '../../context/AppContext'
 import { api } from '../../lib/client/api'
 import { STATUSES, ALLOWED_TRANSITIONS } from '../../lib/data'
-import { formatItemsTotal } from '../../lib/price'
+import { formatItemsTotal, resolveOrderItems } from '../../lib/price'
 import type { AdminTab, AdminUser, AdminLog, Order } from '../../lib/types'
 
 export default function AdminModal() {
@@ -17,7 +17,10 @@ export default function AdminModal() {
   const [orders, setOrders] = useState<Order[]>([])
   const [log, setLog] = useState<AdminLog[]>([])
   const [loading, setLoading] = useState(true)
-  const [statusBusy, setStatusBusy] = useState<string | null>(null)
+
+  // Параллельные обновления разных заказов: Set + ref-гард
+  const [statusBusy, setStatusBusy] = useState<Set<string>>(new Set())
+  const statusBusyRef = useRef<Set<string>>(new Set())
 
   const isAdmin = session?.role === 'admin'
 
@@ -44,13 +47,14 @@ export default function AdminModal() {
   useEffect(() => { refresh() }, [refresh])
 
   const handleStatusChange = async (orderId: string, newStatus: string) => {
-    if (statusBusy) return
-    setStatusBusy(orderId)
+    if (statusBusyRef.current.has(orderId)) return
+    statusBusyRef.current.add(orderId)
+    setStatusBusy(new Set(statusBusyRef.current))
+
     try {
       const res = await api.updateOrderStatus(orderId, newStatus)
       if (!res.success) { showToastRef.current(res.error, 'danger'); return }
 
-      // Защита от неполного ответа API
       const patch = res.value ?? {}
       setOrders(prev => prev.map(o =>
         o.id === orderId ? { ...o, ...patch } : o
@@ -66,7 +70,8 @@ export default function AdminModal() {
       console.error('[admin status]', err)
       showToastRef.current('Ошибка сети', 'danger')
     } finally {
-      setStatusBusy(null)
+      statusBusyRef.current.delete(orderId)
+      setStatusBusy(new Set(statusBusyRef.current))
     }
   }
 
@@ -156,10 +161,7 @@ export default function AdminModal() {
                 const allowed = ALLOWED_TRANSITIONS[o.status.toLowerCase()] ?? []
                 const canChange = allowed.length > 0
 
-                const rawItems = (o as any).items as { id?: string; product: string; quantity: number }[] | undefined
-                const items = rawItems && rawItems.length > 0
-                  ? rawItems
-                  : (o.product ? [{ product: o.product, quantity: o.quantity ?? 1 }] : [])
+                const items = resolveOrderItems(o)
 
                 return (
                   <tr key={o.id}>
@@ -189,7 +191,7 @@ export default function AdminModal() {
                           className="form-select-custom"
                           value={o.status.toLowerCase()}
                           onChange={e => handleStatusChange(o.id, e.target.value)}
-                          disabled={statusBusy === o.id}
+                          disabled={statusBusy.has(o.id)}
                           style={{ minWidth: 140, padding: '.4rem .6rem', fontSize: '.85rem' }}
                         >
                           <option value={o.status.toLowerCase()}>{st.label}</option>

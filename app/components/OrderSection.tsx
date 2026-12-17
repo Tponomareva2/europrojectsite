@@ -10,6 +10,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 export default function OrderSection() {
   const {
     session,
+    authReady,
     orderName, setOrderName,
     orderPhone, setOrderPhone,
     orderEmail, setOrderEmail,
@@ -47,6 +48,10 @@ export default function OrderSection() {
   const hasErrors = Boolean(
     nameError || phoneError || emailError || cityError || itemsError || agreeError
   )
+
+  // Пока проверяется сессия — не показываем ни «войдите», ни форму:
+  // иначе пользователь с валидной cookie на мгновение видит «Войдите в аккаунт»
+  if (!authReady) return null
 
   if (session?.role === 'admin') return null
 
@@ -273,9 +278,13 @@ export default function OrderSection() {
                           min={1}
                           max={100000}
                           value={addQty}
-                          onChange={e =>
-                            setAddQty(e.target.value === '' ? '' : Number(e.target.value))
-                          }
+                          onChange={e => {
+                            const val = e.target.value
+                            if (val === '') return setAddQty('')
+                            const n = Number(val)
+                            if (!Number.isFinite(n)) return
+                            setAddQty(Math.min(100000, Math.max(1, Math.trunc(n))))
+                          }}
                         />
                       </div>
 
@@ -292,7 +301,7 @@ export default function OrderSection() {
                     </div>
                   </div>
 
-                  {/* Товары в заказе — обёрнуто в col-12 (было вне сетки) */}
+                  {/* Товары в заказе */}
                   <div className="col-12">
                     <h6 className="fw-bold mb-2">Товары в заказе</h6>
 

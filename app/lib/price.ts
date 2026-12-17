@@ -1,6 +1,7 @@
 import { PRODUCTS } from './data'
 
 export interface OrderItemLike {
+  id?: string
   product: string
   quantity: number
 }
@@ -48,4 +49,17 @@ export function formatItemsTotal(items: OrderItemLike[]): string {
   if (hasKnown && hasOnRequest) return `${formatRub(total)} + по запросу`
   if (hasKnown) return formatRub(total)
   return '—'
+}
+
+/**
+ * Возвращает состав заказа: новое поле `items`, если есть,
+ * иначе — legacy-поля `product` + `quantity`.
+ */
+export function resolveOrderItems(o: {
+  items?: OrderItemLike[] | null
+  product?: string
+  quantity?: number
+}): OrderItemLike[] {
+  if (o.items && o.items.length > 0) return o.items
+  return o.product ? [{ product: o.product, quantity: o.quantity ?? 1 }] : []
 }

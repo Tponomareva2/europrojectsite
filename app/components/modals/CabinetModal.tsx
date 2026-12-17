@@ -4,7 +4,7 @@ import Modal from '../Modal'
 import { useApp } from '../../context/AppContext'
 import { api } from '../../lib/client/api'
 import { STATUSES } from '../../lib/data'
-import { getUnitPrice, formatRub, formatItemsTotal } from '../../lib/price'
+import { getUnitPrice, formatRub, formatItemsTotal, resolveOrderItems } from '../../lib/price'
 import type { Order } from '../../lib/types'
 
 export default function CabinetModal() {
@@ -12,7 +12,6 @@ export default function CabinetModal() {
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
 
-  // стабильная ссылка на showToast — как в AdminModal
   const showToastRef = useRef(showToast)
   useEffect(() => { showToastRef.current = showToast }, [showToast])
 
@@ -34,7 +33,7 @@ export default function CabinetModal() {
       }
     })()
     return () => { alive = false }
-  }, []) // пустые deps — запрос один раз на маунт
+  }, [])
 
   if (!session) return null
 
@@ -66,10 +65,7 @@ export default function CabinetModal() {
         <div className="alert alert-light border small">У вас пока нет заказов.</div>
       ) : orders.map(o => {
         const st = STATUSES[o.status.toLowerCase()] || STATUSES.new
-        const rawItems = (o as any).items as { id?: string; product: string; quantity: number }[] | undefined
-        const items = rawItems && rawItems.length > 0
-          ? rawItems
-          : (o.product ? [{ product: o.product, quantity: o.quantity ?? 1 }] : [])
+        const items = resolveOrderItems(o)
 
         return (
           <div className="cabinet-order" key={o.id}>
@@ -106,7 +102,7 @@ export default function CabinetModal() {
             {o.city && <div className="small text-muted mt-1">Город: {o.city}</div>}
             {o.comment && <div className="small text-muted">Комментарий: {o.comment}</div>}
 
-            {o.history?.length > 0 && (   // безопасная проверка
+            {o.history?.length > 0 && (
               <div className="history-timeline">
                 {o.history.map(h => (
                   <div key={h.id}>
