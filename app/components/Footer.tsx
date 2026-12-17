@@ -27,7 +27,7 @@ export default function Footer() {
             </div>
             <div className="d-flex gap-2">
               <a
-                href="https://vk.com/europroject"
+                href="https://vk.ru/euro_project_group"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-social"
