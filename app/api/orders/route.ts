@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server'
+import { NextRequest, connection } from 'next/server'
 import { prisma } from '@/lib/server/prisma'
 import { requireAuth } from '@/lib/server/session'
 import { orderSchema } from '@/lib/server/validation'
@@ -58,6 +58,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function GET() {
+  await connection()
   try {
     const session = await requireAuth()
     const orders = await prisma.order.findMany({

@@ -1,5 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+// Кешируем dummy-хеш: вычисляется лениво, один раз на процесс.
+// Промис кешируем, чтобы параллельные первые запросы не гонялись.
+let DUMMY_HASH_PROMISE: Promise<string> | null = null
+function getDummyHash(): Promise<string> {
+  if (!DUMMY_HASH_PROMISE) {
+    DUMMY_HASH_PROMISE = (async () => {
+      const { hashPassword } = await import('@/lib/server/password')
+      return hashPassword('timing-attack-dummy-password')
+    })()
+  }
+  return DUMMY_HASH_PROMISE
+}
+
 export async function POST(req: NextRequest) {
   try {
     const { prisma } = await import('@/lib/server/prisma')
@@ -18,7 +31,11 @@ export async function POST(req: NextRequest) {
     }
 
     const user = await prisma.user.findUnique({ where: { email } })
-    const passwordOk = user ? await verifyPassword(user.passwordHash, password) : false
+
+    // Всегда вызываем verifyPassword — иначе время ответа зависит от
+    // существования email (timing-атака на энумерацию пользователей).
+    const hashToCheck = user?.passwordHash ?? await getDummyHash()
+    const passwordOk = await verifyPassword(hashToCheck, password)
 
     if (!user || !passwordOk) {
       await registerFailure(email)

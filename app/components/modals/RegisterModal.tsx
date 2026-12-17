@@ -127,9 +127,16 @@ export default function RegisterModal() {
             checked={agree} onChange={e => { setAgree(e.target.checked); if (error) setError('') }}
             required
           />
-          <a className="form-check-label" htmlFor="regAgree" onClick={e => { e.preventDefault(); openModal('privacy') }}>
-            Согласен с условиями и политикой обработки ПД
-          </a>
+           <label className="form-check-label" htmlFor="regAgree">
+              Согласен с условиями и{' '}
+              <a
+                href="#"
+                className="text-decoration-underline"
+                onClick={e => { e.preventDefault(); openModal('privacy') }}
+              >
+                политикой обработки ПД
+              </a>  
+          </label>
         </div>
         {error && <div className="text-danger mb-3 small">{error}</div>}
         <button

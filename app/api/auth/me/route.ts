@@ -1,7 +1,8 @@
-// app/api/auth/me/route.ts
 import { NextResponse } from 'next/server'
+import { connection } from 'next/server'
 
 export async function GET() {
+  await connection()
   try {
     const { getCurrentUser } = await import('@/lib/server/session')
     const user = await getCurrentUser()

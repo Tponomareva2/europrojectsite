@@ -32,9 +32,17 @@ export const orderItemSchema = z.object({
 })
 
 export const orderSchema = z.object({
-  items: z.array(orderItemSchema).min(1, 'Добавьте хотя бы один товар').max(50),
-  city: z.string().trim().min(2, 'Укажите город').max(100),
-  comment: z.string().trim().max(1000).optional().default(''),
+  items: z
+    .array(
+      z.object({
+        product: z.string().trim().min(1, 'Товар не указан').max(200),
+        quantity: z.number().int().min(1, 'Количество минимум 1').max(100000),
+      }),
+    )
+    .min(1, 'Добавьте хотя бы один товар')
+    .max(100, 'Слишком много позиций'),
+  city: z.string().trim().min(2, 'Укажите город').max(100).optional(),
+  comment: z.string().max(1000).optional(),
 })
 
 export const statusSchema = z.enum([

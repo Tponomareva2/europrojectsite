@@ -4,6 +4,7 @@ import { prisma } from '@/lib/server/prisma'
 import { getSession } from '@/lib/server/session'
 import { nameSchema, phoneSchema } from '@/lib/server/validation'
 import { ok, fail, handleApiError } from '@/lib/server/http'
+import { connection } from 'next/server'
 
 const schema = z.object({
   name: nameSchema,
@@ -11,6 +12,7 @@ const schema = z.object({
 })
 
 export async function POST(req: NextRequest) {
+  await connection() // опционально, но безопасно
   try {
     const { name, phone } = schema.parse(await req.json())
     const session = await getSession()

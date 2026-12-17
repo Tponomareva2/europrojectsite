@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { prisma } from '@/lib/server/prisma'
 import { hashPassword } from '@/lib/server/password'
-import { ok, fail, handleApiError } from '@/lib/server/http'
+import { ok, fail, handleApiError, HttpError } from '@/lib/server/http'
 import { verifyResetCode } from '@/lib/server/reset-code'
 import {
   checkResetRateLimit, recordResetAttempt, clearResetAttempts,
@@ -35,14 +35,22 @@ export async function POST(req: NextRequest) {
       return fail('Неверный или истёкший код', 400)
     }
 
+    // Хешируем ДО транзакции: Argon2id медленный, не держим лок БД зря.
     const passwordHash = await hashPassword(password)
-    await prisma.$transaction([
-      prisma.user.update({ where: { id: user.id }, data: { passwordHash } }),
-      prisma.resetCode.update({ where: { id: rec.id }, data: { usedAt: new Date() } }),
-      prisma.auditLog.create({
+
+    await prisma.$transaction(async tx => {
+      const claimed = await tx.resetCode.updateMany({
+        where: { id: rec.id, usedAt: null },
+        data: { usedAt: new Date() },
+      })
+      if (claimed.count === 0) {
+        throw new HttpError('Код уже использован', 400)
+      }
+      await tx.user.update({ where: { id: user.id }, data: { passwordHash } })
+      await tx.auditLog.create({
         data: { userId: user.id, action: 'password_reset_success', details: email },
-      }),
-    ])
+      })
+    })
 
     clearResetAttempts(email)
     return ok(true)

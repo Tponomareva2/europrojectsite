@@ -2,8 +2,9 @@ import { NextRequest } from 'next/server'
 import { randomInt } from 'crypto'
 import { prisma } from '@/lib/server/prisma'
 import { emailSchema } from '@/lib/server/validation'
-import { ok, handleApiError } from '@/lib/server/http'
+import { ok, fail, handleApiError } from '@/lib/server/http'
 import { hashResetCode } from '@/lib/server/reset-code'
+import { checkForgotRateLimit, recordForgotAttempt } from '@/lib/server/rate-limit'
 import { z } from 'zod'
 
 const SHOW_CODE =
@@ -13,6 +14,14 @@ const SHOW_CODE =
 export async function POST(req: NextRequest) {
   try {
     const { email } = z.object({ email: emailSchema }).parse(await req.json())
+
+    // Лимит на email: не более 5 запросов в час.
+    // Рейт-лим считается до проверки существования — чтобы
+    // нельзя было по 429 отличить зарегистрированный email от незарегистрированного.
+    if (!checkForgotRateLimit(email)) {
+      return fail('Слишком много запросов. Попробуйте позже.', 429)
+    }
+    recordForgotAttempt(email)
 
     const user = await prisma.user.findUnique({ where: { email } })
     if (!user) return ok({ sent: true })
@@ -28,7 +37,7 @@ export async function POST(req: NextRequest) {
       prisma.resetCode.create({
         data: {
           userId: user.id,
-          code: codeHash, // теперь хранится HMAC-SHA256
+          code: codeHash, // HMAC-SHA256
           expiresAt: new Date(Date.now() + 15 * 60 * 1000),
         },
       }),

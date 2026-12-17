@@ -4,6 +4,9 @@ const MAX_ATTEMPTS = 5
 const BLOCK_MS = 15 * 60 * 1000
 const RESET_WINDOW_MS = 15 * 60 * 1000
 const MAX_RESET_ATTEMPTS = 5
+const FORGOT_LIMIT = 5
+const FORGOT_WINDOW_MS = 60 * 60 * 1000 // 1 час
+const forgotAttempts = new Map<string, { count: number; resetAt: number }>()
 
 export async function checkBlocked(email: string): Promise<boolean> {
   const user = await prisma.user.findUnique({ where: { email } })
@@ -66,4 +69,20 @@ export function recordResetAttempt(email: string): void {
 
 export function clearResetAttempts(email: string): void {
   resetAttempts.delete(email)
+}
+export function checkForgotRateLimit(email: string): boolean {
+  const now = Date.now()
+  const rec = forgotAttempts.get(email)
+  if (!rec || rec.resetAt < now) return true
+  return rec.count < FORGOT_LIMIT
+}
+
+export function recordForgotAttempt(email: string): void {
+  const now = Date.now()
+  const rec = forgotAttempts.get(email)
+  if (!rec || rec.resetAt < now) {
+    forgotAttempts.set(email, { count: 1, resetAt: now + FORGOT_WINDOW_MS })
+  } else {
+    rec.count++
+  }
 }

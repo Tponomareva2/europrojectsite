@@ -14,21 +14,31 @@ export async function POST(req: NextRequest) {
 
     const passwordHash = await hashPassword(data.password)
 
-    const user = await prisma.$transaction(async tx => {
-      const created = await tx.user.create({
-        data: {
-          email: data.email,
-          name: data.name,
-          phone: data.phone,
-          passwordHash,
-          role: 'CLIENT',
-        },
+    let user
+    try {
+      user = await prisma.$transaction(async tx => {
+        const created = await tx.user.create({
+          data: {
+            email: data.email,
+            name: data.name,
+            phone: data.phone,
+            passwordHash,
+            role: 'CLIENT',
+          },
+        })
+        await tx.auditLog.create({
+          data: { userId: created.id, action: 'register', details: created.email },
+        })
+        return created
       })
-      await tx.auditLog.create({
-        data: { userId: created.id, action: 'register', details: created.email },
-      })
-      return created
-    })
+    } catch (e: unknown) {
+      // P2002 — гонка: параллельный запрос успел создать пользователя
+      // между нашим findUnique и create.
+      if (e && typeof e === 'object' && 'code' in e && (e as { code?: string }).code === 'P2002') {
+        return fail('Пользователь с таким email уже существует', 409)
+      }
+      throw e
+    }
 
     const token = await signSession({
       sub: user.id,
