@@ -398,7 +398,13 @@ export default function OrderSection() {
                         required
                       />
                       <label className="form-check-label" htmlFor="orderAgree">
-                        Я согласен на обработку персональных данных{' '}
+                        Я согласен на обработку <a
+                          href="#"
+                          className="text-decoration-underline"
+                          onClick={e => { e.preventDefault(); openModal('privacy') }}
+                        >
+                          политикой обработки ПД
+                        </a>  
                         <span className="text-danger">*</span>
                       </label>
                       {submitted && agreeError && (
